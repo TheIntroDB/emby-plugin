@@ -68,6 +68,21 @@ namespace TheIntroDB.Tests
                 NotFoundRetryPolicy.RetryDelay(now.AddDays(-1), now, recentRetryDays));
         }
 
+        [Theory]
+        [InlineData(366)]
+        [InlineData(100_000)]
+        [InlineData(int.MaxValue)]
+        public void IntervalIsClampedToTheMaximum(int configuredDays)
+        {
+            // TimeSpan.FromDays throws near int.MaxValue, and the throw would surface in the
+            // middle of a scan instead of a lookup result.
+            var now = DateTime.UtcNow;
+
+            Assert.Equal(
+                TimeSpan.FromDays(NotFoundRetryPolicy.MaxRetryDays),
+                NotFoundRetryPolicy.RetryDelay(now.AddDays(-1), now, configuredDays));
+        }
+
         [Fact]
         public void ConfiguredIntervalIsUsedAsGiven()
         {

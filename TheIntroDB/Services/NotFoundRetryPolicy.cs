@@ -31,13 +31,21 @@ namespace TheIntroDB.Services
         public const int RecentWindowDays = 14;
 
         /// <summary>
+        /// The longest interval the setting may express, in days. A configured value is
+        /// clamped to it: <see cref="TimeSpan.FromDays"/> overflows near 10.6 million
+        /// days, and a no-data answer held for years is meaningless next to a refresh
+        /// interval measured in weeks.
+        /// </summary>
+        public const int MaxRetryDays = 365;
+
+        /// <summary>
         /// How long a no-data answer for the item is trusted.
         /// </summary>
         /// <param name="premiereDate">The item's premiere date, when known.</param>
         /// <param name="nowUtc">The current time.</param>
         /// <param name="recentRetryDays">
-        /// The configured retry interval for recently aired items; 0 (or less) always
-        /// waits <see cref="DefaultRetryDays"/>.
+        /// The configured retry interval for recently aired items, clamped to
+        /// <see cref="MaxRetryDays"/>; 0 (or less) always waits <see cref="DefaultRetryDays"/>.
         /// </param>
         /// <returns>The time the next lookup is held off for.</returns>
         public static TimeSpan RetryDelay(DateTimeOffset? premiereDate, DateTime nowUtc, int recentRetryDays)
@@ -46,6 +54,10 @@ namespace TheIntroDB.Services
             {
                 return DefaultRetry();
             }
+
+            // Clamped before conversion: TimeSpan.FromDays throws on a value near
+            // int.MaxValue, and the throw would land in the middle of a scan.
+            var days = recentRetryDays > MaxRetryDays ? MaxRetryDays : recentRetryDays;
 
             // Compared as instants: Emby keeps a premiere date with the server's offset,
             // so reading its wall clock as UTC would shift the age by hours.
@@ -60,7 +72,7 @@ namespace TheIntroDB.Services
 
             if (nowUtc - airedUtc <= TimeSpan.FromDays(RecentWindowDays))
             {
-                return TimeSpan.FromDays(recentRetryDays);
+                return TimeSpan.FromDays(days);
             }
 
             return DefaultRetry();

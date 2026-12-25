@@ -183,6 +183,32 @@ test("Save is disabled before loading and waits for the form before submitting",
     assert.equal(fixture.saves[0].RecentEpisodeRetryDays, 2);
 });
 
+test("the recent-retry field saves what the number input shows", async () => {
+    const fixture = await setup({readSettings: () => Promise.resolve({})});
+    await fixture.pageEvents.pageshow();
+    const field = fixture.get("#RecentEpisodeRetryDays");
+
+    // A number input accepts "1e1": parseInt would read that as 1, valueAsNumber as 10.
+    field.valueAsNumber = 10;
+    trySave(fixture);
+    await new Promise(setImmediate);
+    assert.equal(fixture.saves[0].RecentEpisodeRetryDays, 10);
+
+    // Out of the documented range: clamped, not handed to TimeSpan.FromDays.
+    fixture.saves.length = 0;
+    field.valueAsNumber = 5000;
+    trySave(fixture);
+    await new Promise(setImmediate);
+    assert.equal(fixture.saves[0].RecentEpisodeRetryDays, 365);
+
+    // An explicit 0 stays 0: it means "always wait the default", not "use the default 2".
+    fixture.saves.length = 0;
+    field.valueAsNumber = 0;
+    trySave(fixture);
+    await new Promise(setImmediate);
+    assert.equal(fixture.saves[0].RecentEpisodeRetryDays, 0);
+});
+
 test("Slow library enrichment and API key validation do not hold the page open", async () => {
     const fixture = await setup({
         readSettings: () => Promise.resolve({ApiKey: "test-key"}),

@@ -298,7 +298,7 @@ namespace TheIntroDB.Tests
             // data would keep a disabled type's 0/0 answer from ever being remembered, and
             // the item would be requested again on every scan (issue #41).
             var method = typeof(TheIntroDbSegmentProvider).GetMethod(
-                "HasUsableRecords",
+                "HasUsableStamp",
                 BindingFlags.Static | BindingFlags.NonPublic);
             Assert.NotNull(method);
 
@@ -322,6 +322,47 @@ namespace TheIntroDB.Tests
             Assert.True(Assert.IsType<bool>(method.Invoke(null, new object[] { present, false })));
             Assert.True(Assert.IsType<bool>(method.Invoke(null, new object[] { openEnded, false })));
             Assert.False(Assert.IsType<bool>(method.Invoke(null, new object[] { openEnded, true })));
+        }
+
+        [Fact]
+        public void RuntimeDependentEmptyAnswersAreRecognised()
+        {
+            // A usable record of an ENABLED type can only have been dropped by AddSegments'
+            // runtime check (a credits segment starting after the media ends), and the API
+            // also picks a release version by duration, so that empty answer depends on the
+            // runtime and must not be cached. A usable record of a DISABLED type means
+            // enabling it has to fetch the item straight away. Either way the answer is not
+            // final; only a response with neither is remembered (#41).
+            var method = typeof(TheIntroDbSegmentProvider)
+                .GetMethods(BindingFlags.Static | BindingFlags.NonPublic)
+                .Single(candidate => candidate.Name == "HasUsableRecords");
+            var media = new TheIntroDB.Api.MediaResponse
+            {
+                Credits = new List<TheIntroDB.Api.SegmentTimestamp>
+                {
+                    new TheIntroDB.Api.SegmentTimestamp { StartMs = 1_300_000 }
+                }
+            };
+            var creditsEnabled = new PluginConfiguration
+            {
+                EnableIntro = false,
+                EnableRecap = false,
+                EnableCredits = true,
+                EnablePreview = false
+            };
+            var creditsDisabled = new PluginConfiguration
+            {
+                EnableIntro = false,
+                EnableRecap = false,
+                EnableCredits = false,
+                EnablePreview = false
+            };
+
+            Assert.True(Assert.IsType<bool>(method.Invoke(null, new object[] { media, creditsEnabled, true })));
+            Assert.False(Assert.IsType<bool>(method.Invoke(null, new object[] { media, creditsEnabled, false })));
+            Assert.True(Assert.IsType<bool>(method.Invoke(null, new object[] { media, creditsDisabled, false })));
+            Assert.False(Assert.IsType<bool>(method.Invoke(null, new object[] { media, creditsDisabled, true })));
+            Assert.False(Assert.IsType<bool>(method.Invoke(null, new object[] { new TheIntroDB.Api.MediaResponse(), creditsEnabled, true })));
         }
 
         private static bool CountsTowardLimit(SegmentFetchResult result)

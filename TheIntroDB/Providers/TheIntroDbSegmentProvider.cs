@@ -14,6 +14,7 @@ using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.Logging;
 using TheIntroDB.Api;
+using TheIntroDB.Configuration;
 using TheIntroDB.Models;
 using TheIntroDB.Services;
 
@@ -338,15 +339,19 @@ namespace TheIntroDB.Providers
                 //
                 // A record only counts as data when it has a usable range: the API sends
                 // 0/0 for a segment it has confirmed absent, which is exactly the
-                // nothing-to-store answer this is about. A usable record of a requested
-                // type cannot reach here either — it would have become a segment.
-                var holdsDataOnlyForDisabledTypes =
-                    (!config.EnableIntro && HasUsableRecords(media.Intro, true))
-                    || (!config.EnableRecap && HasUsableRecords(media.Recap, true))
-                    || (!config.EnableCredits && HasUsableRecords(media.Credits, false))
-                    || (!config.EnablePreview && HasUsableRecords(media.Preview, false));
+                // nothing-to-store answer this is about.
+                //
+                // Two kinds of answer are still not final, because they depend on
+                // something other than what the API holds: a usable record of a requested
+                // type, which only AddSegments' runtime check can have dropped (a credits
+                // segment that starts after the media ends — the API also picks a release
+                // version by duration, so another runtime can yield a segment), and a
+                // usable record only of types the settings disable (enabling one has to
+                // fetch the item straight away). Neither is remembered.
+                var hasRuntimeDependentData = HasUsableRecords(media, config, true);
+                var hasDataForDisabledTypes = HasUsableRecords(media, config, false);
 
-                if (!holdsDataOnlyForDisabledTypes)
+                if (!hasRuntimeDependentData && !hasDataForDisabledTypes)
                 {
                     TheIntroDbNotFoundCache.Instance.RememberNotFound(lookupKey, retryDelay);
                     _logger.Debug(
@@ -355,10 +360,8 @@ namespace TheIntroDB.Providers
                 }
                 else
                 {
-                    // The answer depends on the settings: enabling one of those types has
-                    // to fetch the item straight away, so this one is not remembered.
                     _logger.Debug(
-                        "TheIntroDB API returned segments for {0} only in types that are disabled in the settings; not remembering the item",
+                        "TheIntroDB API holds segments for {0} that depend on the item's runtime or on disabled segment types; not remembering it",
                         item.Name);
                 }
             }
@@ -611,7 +614,7 @@ namespace TheIntroDB.Providers
         /// <param name="stamps">The response's list for one segment type.</param>
         /// <param name="endRequired">True for intro/recap, whose end is required.</param>
         /// <returns>Whether a usable record exists.</returns>
-        private static bool HasUsableRecords(IEnumerable<SegmentTimestamp> stamps, bool endRequired)
+        private static bool HasUsableStamp(IEnumerable<SegmentTimestamp> stamps, bool endRequired)
         {
             if (stamps == null)
             {
@@ -627,6 +630,22 @@ namespace TheIntroDB.Providers
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Whether the response holds a usable record for segment types the settings
+        /// currently enable, or (with <paramref name="enabled"/> false) disable.
+        /// </summary>
+        /// <param name="media">The parsed response.</param>
+        /// <param name="config">The plugin configuration holding the type toggles.</param>
+        /// <param name="enabled">Which half of the toggles to look at.</param>
+        /// <returns>Whether a usable record exists for that half.</returns>
+        private static bool HasUsableRecords(MediaResponse media, PluginConfiguration config, bool enabled)
+        {
+            return (config.EnableIntro == enabled && HasUsableStamp(media.Intro, true))
+                || (config.EnableRecap == enabled && HasUsableStamp(media.Recap, true))
+                || (config.EnableCredits == enabled && HasUsableStamp(media.Credits, false))
+                || (config.EnablePreview == enabled && HasUsableStamp(media.Preview, false));
         }
 
         private static void AddSegments(

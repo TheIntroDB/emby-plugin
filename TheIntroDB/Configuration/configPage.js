@@ -1165,8 +1165,12 @@ define(["emby-input", "emby-button", "emby-checkbox", "globalize"], function (_i
                 config.IgnoreMediaWithExistingSegments = page.querySelector("#IgnoreMediaWithExistingSegments").checked;
                 var refreshAfterDays = parseInt(page.querySelector("#RefreshAfterDays").value, 10);
                 config.RefreshAfterDays = isNaN(refreshAfterDays) || refreshAfterDays < 0 ? 30 : refreshAfterDays;
-                var recentEpisodeRetryDays = parseInt(page.querySelector("#RecentEpisodeRetryDays").value, 10);
-                config.RecentEpisodeRetryDays = isNaN(recentEpisodeRetryDays) || recentEpisodeRetryDays < 0 ? 2 : recentEpisodeRetryDays;
+                // valueAsNumber, not parseInt: a number input accepts "1e1", which
+                // parseInt reads as 1 while the field shows 10.
+                var recentEpisodeRetryDays = page.querySelector("#RecentEpisodeRetryDays").valueAsNumber;
+                config.RecentEpisodeRetryDays = isNaN(recentEpisodeRetryDays) || recentEpisodeRetryDays < 0
+                    ? 2
+                    : Math.min(Math.floor(recentEpisodeRetryDays), 365);
                 config.ProtectExistingIntroMarkers = page.querySelector("#ProtectExistingIntroMarkers").checked;
                 config.ProtectExistingCreditsMarkers = page.querySelector("#ProtectExistingCreditsMarkers").checked;
                 config.ReplaceExistingMarkers = page.querySelector("#ReplaceExistingMarkers").checked;
