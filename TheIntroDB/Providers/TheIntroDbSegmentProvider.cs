@@ -214,6 +214,12 @@ namespace TheIntroDB.Providers
 
             var lookupKey = BuildNotFoundKey(isMovie, tmdbId, tvdbId, imdbId, season, episode, mapping, tvdbEpisodeId);
 
+            // The duration goes out with the request (the API selects a release version by
+            // it), so it is resolved once here and used for both the lookup and its key.
+            long? durationMs = item.RunTimeTicks.HasValue && item.RunTimeTicks.Value > 0 ?
+              item.RunTimeTicks.Value / TimeSpan.TicksPerMillisecond :
+              (long?)null;
+
             if (_unsupportedCoordinates.ContainsKey(lookupKey))
             {
                 // This address was already refused as out of range in this session
@@ -230,9 +236,23 @@ namespace TheIntroDB.Providers
                 return SegmentFetchResult.NotAttempted();
             }
 
+            // Two kinds of remembered answer. A 404 is keyed by media identity: it means
+            // the media has no submissions at all, whichever release a request describes.
+            // An empty answer is keyed by the exact request that produced it (media identity,
+            // duration, and whether an API key was sent), because the API selects a release
+            // version by duration — one release answering nothing does not speak for another
+            // copy of the same episode — and a signed-in lookup can return the key holder's
+            // pending submissions where an anonymous one returns nothing.
+            var emptyAnswerKey = BuildEmptyAnswerKey(lookupKey, durationMs, !string.IsNullOrWhiteSpace(config.ApiKey));
             if (TheIntroDbNotFoundCache.Instance.TryGetHit(lookupKey))
             {
                 _logger.Debug("Skipping {0}: known not found in TheIntroDB (cached 404)", item.Name);
+                return SegmentFetchResult.NotAttempted();
+            }
+
+            if (TheIntroDbNotFoundCache.Instance.TryGetHit(emptyAnswerKey))
+            {
+                _logger.Debug("Skipping {0}: known to have no usable segments for this duration (cached)", item.Name);
                 return SegmentFetchResult.NotAttempted();
             }
 
@@ -240,9 +260,6 @@ namespace TheIntroDB.Providers
               tmdbId, tvdbId, imdbId, isMovie, season, episode, mapping ?? "default", tvdbEpisodeId);
 
             var client = new TheIntroDbClient(_httpClient, Plugin.Instance, _logger);
-            long? durationMs = item.RunTimeTicks.HasValue && item.RunTimeTicks.Value > 0 ?
-              item.RunTimeTicks.Value / TimeSpan.TicksPerMillisecond :
-              (long?)null;
             var mediaResult = await client.GetMediaAsync(
                 tmdbId, tvdbId, imdbId, isMovie, season, episode,
                 durationMs, cancellationToken, trackUsage, mapping, tvdbEpisodeId).ConfigureAwait(false);
@@ -353,7 +370,7 @@ namespace TheIntroDB.Providers
 
                 if (!hasRuntimeDependentData && !hasDataForDisabledTypes)
                 {
-                    TheIntroDbNotFoundCache.Instance.RememberNotFound(lookupKey, retryDelay);
+                    TheIntroDbNotFoundCache.Instance.RememberNotFound(emptyAnswerKey, retryDelay);
                     _logger.Debug(
                         "TheIntroDB API returned no usable segments for {0}; not requesting it again until {1} UTC",
                         item.Name, DateTime.UtcNow.Add(retryDelay));
@@ -405,6 +422,26 @@ namespace TheIntroDB.Providers
             _logger.Debug("Supports({0}, {1}): {2}", item?.Name ?? "null", item?.GetType().Name ?? "null", supported);
             return supported;
         }
+
+        /// <summary>
+        /// Cache key of an empty (no usable segments) answer to one exact lookup.
+        /// </summary>
+        /// <remarks>
+        /// The request, not just the media, identifies the answer. The duration belongs to
+        /// the key because the API selects a release version by it, and whether an API key
+        /// was used belongs to it because a signed-in lookup returns the key holder's
+        /// pending submissions where an anonymous one answers nothing: without that part,
+        /// saving a key would leave the operator's own new episodes vetoed until the
+        /// entries lapsed.
+        /// </remarks>
+        /// <param name="lookupKey">The media identity of the lookup.</param>
+        /// <param name="durationMs">The duration the request carried, if any.</param>
+        /// <param name="hasApiKey">Whether the request was made with an API key.</param>
+        /// <returns>The cache key.</returns>
+        internal static string BuildEmptyAnswerKey(string lookupKey, long? durationMs, bool hasApiKey)
+            => lookupKey
+                + ":d" + (durationMs ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + (hasApiKey ? ":k" : string.Empty);
 
         internal static string BuildNotFoundKey(bool isMovie, int? tmdbId, int? tvdbId, string imdbId, int? season, int? episode, string mapping, long? tvdbEpisodeId)
         {

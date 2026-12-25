@@ -110,5 +110,27 @@ namespace TheIntroDB.Tests
             Assert.Equal(4, new[] { dvd, aired, otherPin, noPin }.Distinct().Count());
             Assert.Equal("movie:tvdb:169", TheIntroDbSegmentProvider.BuildNotFoundKey(true, 0, 169, null, null, null, null, null));
         }
+
+        [Fact]
+        public void EmptyAnswerKeyIsScopedToTheRequestThatProducedIt()
+        {
+            // The API selects a release version by duration and returns the key holder's
+            // pending submissions only when a key is sent, so neither an empty answer for
+            // one release nor one obtained anonymously speaks for another request. The key
+            // is never the bare media identity the 404 uses.
+            const string lookupKey = "episode:tvdb:71663:1:1";
+            var anonymous = TheIntroDbSegmentProvider.BuildEmptyAnswerKey(lookupKey, 1_200_000, false);
+            var signedIn = TheIntroDbSegmentProvider.BuildEmptyAnswerKey(lookupKey, 1_200_000, true);
+            var otherRuntime = TheIntroDbSegmentProvider.BuildEmptyAnswerKey(lookupKey, 1_440_000, false);
+            var noRuntime = TheIntroDbSegmentProvider.BuildEmptyAnswerKey(lookupKey, null, false);
+
+            Assert.Equal("episode:tvdb:71663:1:1:d1200000", anonymous);
+            Assert.Equal("episode:tvdb:71663:1:1:d1200000:k", signedIn);
+            Assert.Equal("episode:tvdb:71663:1:1:d0", noRuntime);
+            Assert.NotEqual(anonymous, otherRuntime);
+            Assert.NotEqual(anonymous, noRuntime);
+            Assert.NotEqual(lookupKey, anonymous);
+            Assert.NotEqual(lookupKey, noRuntime);
+        }
     }
 }
