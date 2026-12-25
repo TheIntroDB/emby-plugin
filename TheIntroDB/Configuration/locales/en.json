@@ -35,7 +35,7 @@
     "refreshAfterDays": "Refresh TheIntroDB segments after (days)",
     "refreshAfterDaysHelp": "Items with segments from TheIntroDB are fetched again after this many days, so corrected submissions arrive. Default 30. 0 never refreshes.",
     "recentRetryDays": "Retry recently aired episodes after (days)",
-    "recentRetryDaysHelp": "TheIntroDB rarely has segments for an episode right when it airs; submissions arrive in the days after. An item that premiered within the last 14 days is looked up again after this many days instead of 14. Default 2. 0 always waits 14 days.",
+    "recentRetryDaysHelp": "TheIntroDB rarely has segments for an episode right when it airs; submissions arrive in the days after. An item that premiered within the last 14 days is looked up again after this many days instead of 14. Default 2. 0 always waits 14 days. Entries already in the not-found cache keep the wait they were recorded with until they lapse; clear that cache to apply a change immediately.",
     "fetchOnAdd": "Automatically fetch segments on item addition",
     "fetchOnAddHelp": "When enabled, segments are fetched for newly added items — after their metadata download, and on playback start. Existing segments are kept or refreshed as configured above.",
     "maxLookups": "Maximum API lookups per run",

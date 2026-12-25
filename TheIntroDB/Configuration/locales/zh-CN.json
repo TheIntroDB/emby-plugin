@@ -35,7 +35,7 @@
     "refreshAfterDays": "TheIntroDB 片段刷新间隔（天）",
     "refreshAfterDaysHelp": "已有 TheIntroDB 片段的项目会在指定天数后重新查询，以获取修正后的标记。默认 30 天，设为 0 则不自动刷新。",
     "recentRetryDays": "刚播出剧集的重试间隔（天）",
-    "recentRetryDaysHelp": "TheIntroDB 在剧集刚播出时通常还没有片段，提交往往在之后几天才出现。首播时间在最近 14 天内的项目会用这里设置的天数重查，而不是等 14 天。默认 2 天，设为 0 则一律等 14 天。",
+    "recentRetryDaysHelp": "TheIntroDB 在剧集刚播出时通常还没有片段，提交往往在之后几天才出现。首播时间在最近 14 天内的项目会用这里设置的天数重查，而不是等 14 天。默认 2 天，设为 0 则一律等 14 天。已缓存的项目仍按原记录的时间重查，需要立即生效请清除未命中缓存。",
     "fetchOnAdd": "新增媒体时自动获取片段",
     "fetchOnAddHelp": "开启后，会在新增媒体的元数据下载完成后和开始播放时获取片段。已有片段按上方设置保留或刷新。",
     "maxLookups": "单次扫描 API 查询上限",
