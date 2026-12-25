@@ -138,6 +138,12 @@
                     <div class="fieldDescription"><span data-i18n="refreshAfterDaysHelp">Items with segments from TheIntroDB are fetched again after this many days, so corrected submissions arrive. Default 30. 0 never refreshes.</span></div>
                 </div>
 
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="RecentEpisodeRetryDays"><span data-i18n="recentRetryDays">Retry recently aired episodes after (days)</span></label>
+                    <input id="RecentEpisodeRetryDays" name="RecentEpisodeRetryDays" type="number" min="0" max="365" step="1" is="emby-input" autocomplete="off" />
+                    <div class="fieldDescription"><span data-i18n="recentRetryDaysHelp">TheIntroDB rarely has segments for an episode right when it airs; submissions arrive in the days after. An item that premiered within the last 14 days is looked up again after this many days instead of 14. Default 2. 0 always waits 14 days.</span></div>
+                </div>
+
                 <div class="checkboxContainer checkboxContainer-withDescription">
                     <label class="emby-checkbox-label">
                         <input id="EnableOnDemandFetch" name="EnableOnDemandFetch" type="checkbox" is="emby-checkbox" />

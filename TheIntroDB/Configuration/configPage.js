@@ -981,6 +981,7 @@ define(["emby-input", "emby-button", "emby-checkbox", "globalize"], function (_i
         page.querySelector("#EnableChapterCreation").checked = config.EnableChapterCreation !== false;
         page.querySelector("#IgnoreMediaWithExistingSegments").checked = config.IgnoreMediaWithExistingSegments !== false;
         page.querySelector("#RefreshAfterDays").value = config.RefreshAfterDays != null ? config.RefreshAfterDays : 30;
+        page.querySelector("#RecentEpisodeRetryDays").value = config.RecentEpisodeRetryDays != null ? config.RecentEpisodeRetryDays : 2;
         page.querySelector("#ProtectExistingIntroMarkers").checked = config.ProtectExistingIntroMarkers !== false;
         page.querySelector("#ProtectExistingCreditsMarkers").checked = config.ProtectExistingCreditsMarkers !== false;
         page.querySelector("#ReplaceExistingMarkers").checked = config.ReplaceExistingMarkers === true;
@@ -1164,6 +1165,12 @@ define(["emby-input", "emby-button", "emby-checkbox", "globalize"], function (_i
                 config.IgnoreMediaWithExistingSegments = page.querySelector("#IgnoreMediaWithExistingSegments").checked;
                 var refreshAfterDays = parseInt(page.querySelector("#RefreshAfterDays").value, 10);
                 config.RefreshAfterDays = isNaN(refreshAfterDays) || refreshAfterDays < 0 ? 30 : refreshAfterDays;
+                // valueAsNumber, not parseInt: a number input accepts "1e1", which
+                // parseInt reads as 1 while the field shows 10.
+                var recentEpisodeRetryDays = page.querySelector("#RecentEpisodeRetryDays").valueAsNumber;
+                config.RecentEpisodeRetryDays = isNaN(recentEpisodeRetryDays) || recentEpisodeRetryDays < 0
+                    ? 2
+                    : Math.min(Math.floor(recentEpisodeRetryDays), 365);
                 config.ProtectExistingIntroMarkers = page.querySelector("#ProtectExistingIntroMarkers").checked;
                 config.ProtectExistingCreditsMarkers = page.querySelector("#ProtectExistingCreditsMarkers").checked;
                 config.ReplaceExistingMarkers = page.querySelector("#ReplaceExistingMarkers").checked;
