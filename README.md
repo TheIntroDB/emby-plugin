@@ -62,6 +62,8 @@ TheIntroDB plugin includes some configuration options to adjust and improve your
 - **Segment Toggles**: (Intro, Recap, Credits, and Preview — all enabled by default) You can disable each segment individually so they're not applied when fetching.
 - **Ignore Media That Already Has Segments**: (Enabled by default) Prevent refetching of media that already has segments, until they are due for a refresh (see below). This is recommended for large libraries.
 - **Refresh TheIntroDB Segments After (Days)**: (30 by default) Items with segments from TheIntroDB are fetched again after this many days, so corrected or newly accepted submissions arrive. The interval is spread per item (75–125 %), so the items of one scan do not all fall due together. 0 never refreshes.
+- **Retry Recently Aired Episodes After (Days)**: (2 by default) An item TheIntroDB has no data for is skipped for 14 days, except when it aired in the last 14 days: those are looked up again after this many days, since submissions for a new episode usually arrive in the days after it airs rather than before you watch it. 0 always waits the full 14 days.
+- **Empty Answers Are Cached Too**: An answer with no usable segments counts as "no data" just like a 404, so an episode with nothing submitted yet is not requested again on every scan. Answers that only contain segment types you disabled are not cached, so enabling one of them fetches the item right away.
 
 ## How Segments Appear in Emby
 

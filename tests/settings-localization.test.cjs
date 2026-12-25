@@ -178,6 +178,9 @@ test("Save is disabled before loading and waits for the form before submitting",
     await new Promise(setImmediate);
     assert.equal(fixture.saves.length, 1);
     for (const [key, value] of Object.entries(original)) assert.equal(fixture.saves[0][key], value, key);
+    // The recent-retry setting is written back like the others; an empty field falls
+    // back to the default the model ships with.
+    assert.equal(fixture.saves[0].RecentEpisodeRetryDays, 2);
 });
 
 test("Slow library enrichment and API key validation do not hold the page open", async () => {

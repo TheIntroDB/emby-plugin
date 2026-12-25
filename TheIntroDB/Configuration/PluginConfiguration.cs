@@ -2,6 +2,7 @@
 // Copyright (C) 2026 TheIntroDB
 
 using MediaBrowser.Model.Plugins;
+using TheIntroDB.Services;
 
 namespace TheIntroDB.Configuration
 {
@@ -88,6 +89,14 @@ namespace TheIntroDB.Configuration
         /// 0 never refreshes them.
         /// </summary>
         public int RefreshAfterDays { get; set; } = 30;
+
+        /// <summary>
+        /// Gets or sets after how many days an item that recently aired is looked up again
+        /// when TheIntroDB had no data for it. Segments for a new episode usually arrive in
+        /// the days right after it airs, so waiting the full <see cref="NotFoundRetryPolicy.DefaultRetryDays"/>
+        /// means the markers arrive after the episode was watched. 0 always waits the default.
+        /// </summary>
+        public int RecentEpisodeRetryDays { get; set; } = 2;
 
         /// <summary>
         /// Gets or sets a value indicating whether any existing intro marker protects the intro pair.

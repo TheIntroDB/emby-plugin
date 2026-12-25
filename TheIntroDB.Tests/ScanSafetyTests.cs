@@ -291,6 +291,39 @@ namespace TheIntroDB.Tests
             Assert.Equal(expected, TheIntroDB.Api.TheIntroDbClient.IsUnsupportedCoordinateRejection(statusCode, body));
         }
 
+        [Fact]
+        public void ConfirmedAbsentSegmentsDoNotCountAsData()
+        {
+            // The API answers 0/0 for a segment it has confirmed absent. Treating that as
+            // data would keep a disabled type's 0/0 answer from ever being remembered, and
+            // the item would be requested again on every scan (issue #41).
+            var method = typeof(TheIntroDbSegmentProvider).GetMethod(
+                "HasUsableRecords",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.NotNull(method);
+
+            var absent = new List<TheIntroDB.Api.SegmentTimestamp>
+            {
+                new TheIntroDB.Api.SegmentTimestamp { StartMs = 0, EndMs = 0 }
+            };
+            var present = new List<TheIntroDB.Api.SegmentTimestamp>
+            {
+                new TheIntroDB.Api.SegmentTimestamp { StartMs = 10_000, EndMs = 20_000 }
+            };
+            var openEnded = new List<TheIntroDB.Api.SegmentTimestamp>
+            {
+                new TheIntroDB.Api.SegmentTimestamp { StartMs = 10_000 }
+            };
+
+            Assert.False(Assert.IsType<bool>(method.Invoke(null, new object[] { absent, true })));
+            Assert.False(Assert.IsType<bool>(method.Invoke(null, new object[] { absent, false })));
+            Assert.False(Assert.IsType<bool>(method.Invoke(null, new object?[] { null, false })));
+            Assert.True(Assert.IsType<bool>(method.Invoke(null, new object[] { present, true })));
+            Assert.True(Assert.IsType<bool>(method.Invoke(null, new object[] { present, false })));
+            Assert.True(Assert.IsType<bool>(method.Invoke(null, new object[] { openEnded, false })));
+            Assert.False(Assert.IsType<bool>(method.Invoke(null, new object[] { openEnded, true })));
+        }
+
         private static bool CountsTowardLimit(SegmentFetchResult result)
         {
             var method = typeof(TheIntroDbLibraryScanner).GetMethod(

@@ -981,6 +981,7 @@ define(["emby-input", "emby-button", "emby-checkbox", "globalize"], function (_i
         page.querySelector("#EnableChapterCreation").checked = config.EnableChapterCreation !== false;
         page.querySelector("#IgnoreMediaWithExistingSegments").checked = config.IgnoreMediaWithExistingSegments !== false;
         page.querySelector("#RefreshAfterDays").value = config.RefreshAfterDays != null ? config.RefreshAfterDays : 30;
+        page.querySelector("#RecentEpisodeRetryDays").value = config.RecentEpisodeRetryDays != null ? config.RecentEpisodeRetryDays : 2;
         page.querySelector("#ProtectExistingIntroMarkers").checked = config.ProtectExistingIntroMarkers !== false;
         page.querySelector("#ProtectExistingCreditsMarkers").checked = config.ProtectExistingCreditsMarkers !== false;
         page.querySelector("#ReplaceExistingMarkers").checked = config.ReplaceExistingMarkers === true;
@@ -1164,6 +1165,8 @@ define(["emby-input", "emby-button", "emby-checkbox", "globalize"], function (_i
                 config.IgnoreMediaWithExistingSegments = page.querySelector("#IgnoreMediaWithExistingSegments").checked;
                 var refreshAfterDays = parseInt(page.querySelector("#RefreshAfterDays").value, 10);
                 config.RefreshAfterDays = isNaN(refreshAfterDays) || refreshAfterDays < 0 ? 30 : refreshAfterDays;
+                var recentEpisodeRetryDays = parseInt(page.querySelector("#RecentEpisodeRetryDays").value, 10);
+                config.RecentEpisodeRetryDays = isNaN(recentEpisodeRetryDays) || recentEpisodeRetryDays < 0 ? 2 : recentEpisodeRetryDays;
                 config.ProtectExistingIntroMarkers = page.querySelector("#ProtectExistingIntroMarkers").checked;
                 config.ProtectExistingCreditsMarkers = page.querySelector("#ProtectExistingCreditsMarkers").checked;
                 config.ReplaceExistingMarkers = page.querySelector("#ReplaceExistingMarkers").checked;
